@@ -10,6 +10,9 @@ N_BINS = 192
 BINS_PER_OCTAVE = 24
 
 def compute_cqt(audio_path):
+    # if audio_path cached:
+        # return cached
+    # else : 
     audio, _ = librosa.load(audio_path, sr=SAMPLE_RATE, mono=True, res_type="kaiser_best")
     if np.sqrt(np.mean(audio ** 2))>0: 
         audio = audio / np.sqrt(np.mean(audio ** 2))          # RMS normalization
@@ -17,3 +20,6 @@ def compute_cqt(audio_path):
                       n_bins=N_BINS, bins_per_octave=BINS_PER_OCTAVE)
     db = librosa.amplitude_to_db(np.abs(cqt), ref=np.max)  # -80..0 dB
     return db / 80 + 1                                     # 0..1, shape (192, T)
+
+def cache_cqt(cqt, audio_path):
+    

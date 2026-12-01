@@ -1,6 +1,6 @@
 import numpy as np
 
-from amtguitools.data.schema import STANDARD_TUNING
+from amtguitools.data.schema import STANDARD_TUNING, load_notes
 
 TABCNN_SAMPLE_RATE = 22050
 TABCNN_HOP_LENGTH = 512
