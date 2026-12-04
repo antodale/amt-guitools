@@ -1,32 +1,26 @@
-# get a window of 200 items of cqt
-#   pick a random start between 0 and T-200
-#   slice from start to start + 200
-# get the correspective window of the labels (?)
-# build 9 frame windows
-#   
 import numpy as np
 from amtguitools.data import framing, features
 from amtguitools.data.schema import load_notes
 from torch.utils.data import Dataset 
 
-seed = 42
-rng = np.random.default_rng(seed)
+# seed = 42
+# rng = np.random.default_rng(seed)
 
 NUM_FRAMES = 200
 WINDOW_SIZE = 9
 SILENCE_CLASS = framing.TABCNN_N_FRETS + 1
 
 
-def slice_cqt_labels(meta, num_frames = NUM_FRAMES ):
-    cqt = features.compute_cqt(meta.audio_path)
-    len_cqt = (cqt.shape[1])
-    notes = load_notes(meta.notes_path)
+def slice_cqt_labels(cqt, tabs, start, num_frames = NUM_FRAMES ):
+    # cqt = features.compute_cqt(meta.audio_path)
+    # len_cqt = (cqt.shape[1])
+    # notes = load_notes(meta.notes_path)
     
-    if len_cqt>=num_frames: 
-        start = rng.integers(0, len_cqt-num_frames+1)
-        tabs = framing.notes_to_tabs(notes, len_cqt)
-    else:
-        raise Exception("Track is not long enough. Every track must be at least num_frames * Hopsize long")
+    # if len_cqt>=num_frames: 
+    #     start = rng.integers(0, len_cqt-num_frames+1)
+    #     tabs = framing.notes_to_tabs(notes, len_cqt)
+    # else:
+    #     raise Exception("Track is not long enough. Every track must be at least num_frames * Hopsize long")
     cqt_slice = cqt[:,start:start+num_frames]
     tabs_slice = tabs[:,start:start+num_frames]
     labels = np.where(tabs_slice == -1, SILENCE_CLASS, tabs_slice)
@@ -50,17 +44,29 @@ def sliding_window(cqt_slices, labels, window_size=WINDOW_SIZE):
     return windows[:, np.newaxis], labels.T
 
 class TABCNN_dataset(Dataset):
-    def __init__(self, meta, num_frames = 200, window_size = 9):
-        self.meta = meta
+    def __init__(self, metas, cache_dir, num_frames=NUM_FRAMES, window_size=WINDOW_SIZE, seed=42):
+        self.metas = metas
         self.num_frames = num_frames
         self.window_size = window_size
-    
+        self.rng = np.random.default_rng(seed)
+
+        self.cqts = []
+        self.tabs = []
+        for meta in metas:
+            cqt = features.load_or_compute(meta.audio_path, cache_dir)
+            T = cqt.shape[1]
+            if T < num_frames:
+                raise ValueError(f"{meta.track_id}: {T} frames, need at least {num_frames}")
+            notes = load_notes(meta.notes_path)
+            self.cqts.append(cqt)
+            self.tabs.append(framing.notes_to_tabs(notes, T))
 
     def __len__(self):
-        return self.meta.shape()[0]
-    
-    def __getitem__(self, track_id):
-        cqt_slice, labels = slice_cqt_labels(self.meta, self.num_frames)
-        window, labels = sliding_window(cqt_slice, labels, self.window_size) 
-        return window, labels
+        return len(self.metas)
 
+    def __getitem__(self, i):
+        cqt, tabs = self.cqts[i], self.tabs[i]
+        start = self.rng.integers(0, cqt.shape[1] - self.num_frames + 1)
+        cqt_slice, labels = slice_cqt_labels(cqt, tabs, start, self.num_frames)
+        windows, labels = sliding_window(cqt_slice, labels, self.window_size)
+        return windows, labels
