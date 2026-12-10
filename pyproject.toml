@@ -11,6 +11,9 @@ dependencies = [
     "numpy",
     "pandas",
     "soundfile",  # reading audio lengths in data/framing.py
+    "librosa",    # CQT in data/features.py
+    "resampy",    # needed by librosa for res_type="kaiser_best"
+    "torch",
 ]
 
 [project.optional-dependencies]

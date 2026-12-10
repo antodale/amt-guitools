@@ -1,0 +1,28 @@
+# From the project root:
+#   conda env create -f environment.yml
+#   conda activate amt-guitools
+#
+# If a fresh Miniconda stops with a Terms of Service error about its default channels,
+# either accept the terms or switch to conda-forge first:
+#   conda config --add channels conda-forge
+#   conda config --system --remove channels defaults
+name: amt-guitools
+channels:
+  - conda-forge
+  - nodefaults
+dependencies:
+  - python=3.11
+  - pip
+  - pip:
+      # CUDA 12.4 build of PyTorch: needs an NVIDIA driver that supports CUDA 12.4 (550 or newer)
+      - --extra-index-url https://download.pytorch.org/whl/cu124
+      - torch==2.6.0+cu124
+      # same versions as requirements-frozen.txt
+      - numpy==2.4.6
+      - pandas==3.1.0
+      - soundfile==0.14.0
+      - librosa==0.11.0
+      - resampy==0.4.3
+      - mirdata==1.0.0
+      - pytest==9.2.0
+      - -e .[download,dev]
